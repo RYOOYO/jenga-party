@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D 웹 젠가 - 멀티 파티 에디션</title>
+    
+    <!-- 구글 폰트 로드 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@300;400;700&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+
+  <script type="module" crossorigin src="/jenga-party/assets/index-KC1bsJwC.js"></script>
+  <link rel="stylesheet" crossorigin href="/jenga-party/assets/index-BgeEH-MM.css">
+</head>
+<body>
+
+    <div id="game-container"></div>
+
+    <div id="system-overlay" class="system-overlay">
+        <div id="modal-login" class="system-modal">
+            <h1 class="modal-title">파티 젠가</h1>
+            <div class="avatar-select-container">
+                <div id="login-avatar">🐶</div>
+                <button class="btn-change-avatar" id="btn-change-avatar">🔄 변경</button>
+            </div>
+            <p class="modal-desc">사용할 닉네임을 입력하세요</p>
+            <input type="text" id="nickname-input" class="custom-input" placeholder="2~8글자 입력" maxlength="8">
+            <div id="login-error" class="error-msg"></div>
+            <button class="btn-large" id="btn-login">입장하기</button>
+        </div>
+
+        <div id="modal-mode" class="system-modal" style="display: none;">
+            <h1 class="modal-title">모드 선택</h1>
+            <p class="modal-desc" id="welcome-msg"></p>
+            <button class="btn-large" id="btn-solo-mode">👤 혼자 플레이 <span class="sub-text">(기록 경쟁)</span></button>
+            <button class="btn-large btn-blue" id="btn-multi-mode">🌐 멀티 모드 <span class="sub-text">(최대 4인)</span></button>
+        </div>
+
+        <div id="modal-match" class="system-modal" style="display: none;">
+            <h1 class="modal-title" style="color:#42a5f5;">매칭 중...</h1>
+            <p class="modal-desc">상대를 찾고 있습니다.<br><span id="match-timer" style="color:#ff7043; font-weight:800; font-size:1.2rem;">15</span>초 대기 중</p>
+
+            <!-- 👉 추가된 대기열 인원 표시 UI -->
+            <div style="margin-bottom: 15px; text-align: left; background: #fff8e1; padding: 10px; border-radius: 10px; border: 1px solid #ffccbc;">
+                <div style="font-size: 0.85rem; font-weight: 800; margin-bottom: 5px; color: #5d4037;">현재 대기 인원 <span id="match-count">(1/4)</span></div>
+                <div id="waiting-players-list" style="font-size: 1rem; font-weight: 700; color: #1e88e5; line-height: 1.5;">
+                    <!-- 대기자 목록 렌더링 -->
+                </div>
+            </div>
+
+            <div style="font-size:3rem; animation: popIn 1s infinite alternate;">⏳</div>
+        </div>
+    </div>
+
+    <div id="top-score-container">
+        <div id="score-label">SCORE</div>
+        <div id="score-value">0</div>
+    </div>
+
+    <div class="top-right-controls">
+        <button id="info-btn" class="game-btn">❓</button>
+        <button id="quit-btn" class="game-btn">나가기</button>
+    </div>
+
+    <button id="find-block-btn" class="game-btn">🕵️ 블록 찾기</button>
+    <div id="phase-message">위치와 각도를 조절하세요!</div>
+
+    <div id="action-controls" class="action-controls">
+        <div class="controls-row">
+            <div class="control-item" style="flex: 0.9;">
+                <div class="control-label">방향 회전</div>
+                <button class="mini-btn" id="btn-rotate" style="font-size: 1rem;">🔄 90°</button>
+            </div>
+            <div class="control-item" style="flex: 1.1;">
+                <div class="control-label">앞뒤 조절</div>
+                <div class="control-btn-group">
+                    <button class="mini-btn" id="btn-depth-up">↑</button>
+                    <button class="mini-btn" id="btn-depth-down">↓</button>
+                </div>
+            </div>
+            <div class="control-item" style="flex: 1.5;">
+                <div class="control-label">미세 각도</div>
+                <input type="range" id="angle-slider" class="angle-slider" min="-45" max="45" value="0">
+            </div>
+        </div>
+        <button id="drop-btn">👇 여기에 놓기</button>
+    </div>
+
+    <div id="turn-message"></div>
+
+    <div id="verify-overlay">
+        <div id="verify-title">과연 젠가가 버틸 것인가?!</div>
+        <div id="verify-count">3</div>
+    </div>
+
+    <div id="modal-info">
+        <button class="close-info-btn" id="btn-close-info">×</button>
+        <h3 style="margin-top:0; color:#1565c0; font-family:'Nanum Gothic'; font-weight:800;">조작 방법</h3>
+        <svg width="340" height="160" viewBox="0 0 340 160" style="overflow: visible; margin-bottom: 10px; max-width: 100%;">
+            <defs>
+                <marker id="arrow-head-orange" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#ff7043" /></marker>
+                <marker id="arrow-head-green" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#66bb6a" /></marker>
+                <marker id="arrow-head-blue" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#1e88e5" /></marker>
+                <marker id="arrow-head-purple" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#8e24aa" /></marker>
+            </defs>
+            <g transform="translate(140, 35)">
+                <rect x="0" y="0" width="60" height="90" rx="20" fill="white" stroke="#5d4037" stroke-width="2" />
+                <path d="M 1 35 L 1 20 Q 1 1 20 1 L 29 1 L 29 35 Z" fill="#ffccbc" />
+                <path d="M 31 35 L 31 1 L 40 1 Q 59 1 59 20 L 59 35 Z" fill="#c8e6c9" />
+                <rect x="26" y="5" width="8" height="20" rx="4" fill="#bbdefb" stroke="#5d4037" stroke-width="1" />
+                <line x1="0" y1="35" x2="60" y2="35" stroke="#5d4037" stroke-width="1" />
+                <line x1="30" y1="1" x2="30" y2="35" stroke="#5d4037" stroke-width="1" />
+                <rect x="26" y="5" width="8" height="20" rx="4" fill="#e1bee7" stroke="#5d4037" stroke-width="1" />
+            </g>
+            <text x="170" y="15" font-family="'Nanum Gothic'" font-size="12" font-weight="bold" fill="#1565c0" text-anchor="middle">화면 확대/축소 (스크롤 휠)</text>
+            <path d="M 170 20 L 170 30" stroke="#1e88e5" stroke-width="2" marker-end="url(#arrow-head-blue)" />
+            <text x="120" y="70" font-family="'Nanum Gothic'" font-size="12" font-weight="bold" fill="#d84315" text-anchor="end">블록 선택/빼기 (좌클릭)</text>
+            <path d="M 130 65 L 135 65" stroke="#ff7043" stroke-width="2" marker-end="url(#arrow-head-orange)" />
+            <text x="220" y="70" font-family="'Nanum Gothic'" font-size="12" font-weight="bold" fill="#2e7d32" text-anchor="start">시점 회전 (우클릭 드래그)</text>
+            <path d="M 210 65 L 205 65" stroke="#66bb6a" stroke-width="2" marker-end="url(#arrow-head-green)" />
+            <text x="170" y="155" font-family="'Nanum Gothic'" font-size="12" font-weight="bold" fill="#8e24aa" text-anchor="middle">시점 이동 (휠 클릭 드래그)</text>
+            <path d="M 170 140 L 170 130" stroke="#ba68c8" stroke-width="2" marker-end="url(#arrow-head-purple)" />
+        </svg>
+        <div style="font-size: 0.85rem; font-weight: 700; color:#5d4037; background:#fff8e1; padding:10px; border-radius:10px;">
+            📱 모바일: 터치 드래그(블록 빼기)<br>빈 화면 스와이프(회전) / 두 손가락(확대/축소)
+        </div>
+    </div>
+
+    <div id="multi-ui"></div>
+
+    <div id="chat-ui">
+        <div id="chat-messages"></div>
+        <div id="chat-input-area">
+            <div id="chat-emote-btn">
+                😊
+                <div class="emote-palette" id="chat-emote-palette">
+                    <span class="emote-item" data-emote="😀">😀</span>
+                    <span class="emote-item" data-emote="😂">😂</span>
+                    <span class="emote-item" data-emote="😡">😡</span>
+                    <span class="emote-item" data-emote="😭">😭</span>
+                    <span class="emote-item" data-emote="😍">😍</span>
+                    <span class="emote-item" data-emote="🥳">🥳</span>
+                </div>
+            </div>
+            <input type="text" id="chat-input" placeholder="채팅 입력..." maxlength="120">
+            <button id="chat-send">전송</button>
+        </div>
+    </div>
+
+    <div id="game-over-overlay">
+        <div class="go-title">와르르!</div>
+        <div class="go-reason" id="go-reason">조심 좀 하지 그랬어요...</div>
+        <div class="go-score" id="go-score-container">최종 점수: <span id="final-score">0</span></div>
+        <div class="go-btn-group" id="go-btn-group"></div>
+        <button id="btn-show-leaderboard" class="btn-large" style="background:#ff9800; margin-top:20px; width:auto; padding: 10px 30px; display:none;">🏆 랭킹 보기</button>
+    </div>
+
+    <div id="leaderboard-modal" class="system-modal" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 200; width: 350px;">
+        <button class="close-info-btn" id="btn-close-leaderboard">×</button>
+        <h2 style="color:#ff5722; font-family:'Nanum Gothic'; font-weight:800; margin-top:0;">🏆 Top 10 랭킹</h2>
+        <div id="leaderboard-list" style="max-height: 250px; overflow-y: auto; margin-bottom: 15px; text-align: left; padding: 10px; background: #fff8e1; border-radius: 10px;">
+            <div style="text-align: center; color: #888;">데이터를 불러오는 중...</div>
+        </div>
+        <div style="font-weight: bold; color: #1e88e5; background: #e3f2fd; padding: 10px; border-radius: 10px;">
+            나의 최고 기록: <span id="my-best-score">0</span>점
+        </div>
+    </div>
+
+</body>
+</html>
