@@ -35,7 +35,8 @@ function initSystem() {
     createTower();
     animate();
 
-    socket = io('http://localhost:3000');
+    // ⚠️ 아까 1-3에서 복사한 Render 서버 주소로 변경하세요! (끝에 / 없게 주의)
+    socket = io('https://jenga-party-server.onrender.com');
 
     socket.on('connect', () => console.log('✅ 서버 연결 성공!'));
 
